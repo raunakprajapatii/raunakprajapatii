@@ -1,0 +1,40 @@
+# Place in .github/workflows/contribution-snake.yml (alongside main.yml).
+# Run once manually after committing; future runs refresh the images daily.
+name: Contribution Snake
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contribution-snake
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Generate green-and-gold contribution animations
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/github-snake.svg?palette=github-light&color_snake=%23A07D22&color_dots=%23EBEDF0,%23C5E4CC,%238AC69A,%234D9C69,%231B5E3C
+            dist/github-snake-dark.svg?palette=github-dark&color_snake=%23C9A644&color_dots=%23161B22,%230B3D24,%231B5E3C,%232A9D5B,%232ECC71
+
+      # Publish only generated images on a separate branch.
+      # This does not overwrite your main branch, stats, banner or GIF.
+      - name: Publish animations
+        uses: crazy-max/ghaction-github-pages@v3.1.0
+        with:
+          target_branch: profile-art
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
